@@ -40,6 +40,16 @@ body{padding-top:env(safe-area-inset-top)}
 #sheet .act button{flex:1;border:0;border-radius:12px;font:inherit;font-weight:700;padding:12px;cursor:pointer;background:#2e4e78;color:#fff}
 #sheet .act button.sec{background:#eef2f7;color:#2e4e78}
 #sheet .x{position:absolute;top:8px;right:10px;border:0;background:none;color:#8a97a6;font-size:24px;padding:6px;cursor:pointer}
+#sheet .opts{margin:4px 0 14px;border:1px solid #e3e9f0;border-radius:12px;overflow:hidden}
+#sheet .opt{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer}
+#sheet .opt+.opt{border-top:1px solid #e3e9f0}
+#sheet .opt div{flex:1}#sheet .opt b{display:block;font-size:15px}#sheet .opt span{font-size:13px;color:#5a6b7d}
+#sheet .opt input{position:absolute;opacity:0;pointer-events:none}
+#sheet .sw{flex:none;width:44px;height:26px;border-radius:13px;background:#cdd6e0;position:relative;transition:background .15s}
+#sheet .sw:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+#sheet .opt input:checked+.sw{background:#3fae6a}#sheet .opt input:checked+.sw:after{left:21px}
+#sheet .opt input:focus-visible+.sw{outline:2px solid #1f6fd1;outline-offset:2px}
+#sheet .warn{font-size:13px;color:#a05a00;margin:-6px 0 12px}
 </style>
 </head>
 <body>
@@ -117,9 +127,12 @@ const pState=()=>{
  if(Notification.permission==='denied')return 'denied';
  return isOn()?'on':'off'};
 const shareIc='<svg class="share" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1f6fd1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Deel"><path d="M12 3v12M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+const OPTS=[['n_live','Nu op bezoek','Wanneer iemand bij opa aankomt'],['n_plan','Nieuwe bezoeken','Wanneer iemand een bezoek inplant'],['n_news','Nieuws','Wanneer iemand nieuws over opa deelt']];
+let tagCache={};
+const tagsNow=()=>{try{if(OS&&OS.User.getTags)tagCache=Object.assign({},tagCache,OS.User.getTags()||{})}catch(e){}return tagCache};
 function sheet(){
  const s=pState();let h='';
- if(s==='on')h='<h3><i class="on"></i>Meldingen staan aan</h3><p>Je krijgt op dit toestel een melding bij nieuws over opa, bij een nieuw bezoek en wanneer iemand bij opa op bezoek is.</p><div class="act"><button type="button" class="sec" data-a="off">Uitzetten</button><button type="button" data-a="close">Oké</button></div>';
+ if(s==='on'){const t=tagsNow();h='<h3><i class="on"></i>Meldingen staan aan</h3><p>Kies waarvoor je op dit toestel een melding wil krijgen:</p><div class="opts">'+OPTS.map(o=>'<label class="opt"><div><b>'+o[1]+'</b><span>'+o[2]+'</span></div><input type="checkbox" data-t="'+o[0]+'"'+(t[o[0]]!=='0'?' checked':'')+'><i class="sw"></i></label>').join('')+'</div><p class="warn" id="allOff"'+(OPTS.some(o=>t[o[0]]!=='0')?' hidden':'')+'>Alles staat uit: je krijgt geen meldingen meer.</p><div class="act"><button type="button" class="sec" data-a="off">Alles uitzetten</button><button type="button" data-a="close">Klaar</button></div>'}
  else if(s==='off')h='<h3><i></i>Meldingen staan uit</h3><p>Zet ze aan om een melding te krijgen bij nieuws over opa, bij een nieuw bezoek en wanneer iemand bij opa op bezoek is.</p><div class="act"><button type="button" data-a="on">Meldingen aanzetten</button></div>';
  else if(s==='ios-install')h='<h3><i></i>Eerst op je beginscherm zetten</h3><p>Op een iPhone werken meldingen alleen als de app op je beginscherm staat.</p><ol><li>Open deze pagina in <b>Safari</b>.</li><li>Tik onderaan op '+shareIc+' <b>Deel</b>.</li><li>Kies <b>Zet op beginscherm</b>.</li><li>Open de app via het nieuwe icoon en tik op de bel.</li></ol><div class="act"><button type="button" data-a="close">Begrepen</button></div>';
  else if(s==='denied')h='<h3><i></i>Meldingen zijn geblokkeerd</h3><p>Je hebt eerder op "Niet toestaan" getikt. Dat kan je zelf terugzetten:</p>'+(isIOS
@@ -138,6 +151,8 @@ function refresh(){
  if(!$('sheet').hidden)sheet()}
 $('bell').onclick=sheet;
 $('sheetX').onclick=()=>{$('sheet').hidden=true};
+$('sheet').addEventListener('change',e=>{const c=e.target.closest('input[data-t]');if(!c||!OS)return;const k=c.dataset.t,v=c.checked?'1':'0';tagCache[k]=v;try{OS.User.addTag(k,v)}catch(err){}
+ const w=$('allOff');if(w)w.hidden=OPTS.some(o=>tagCache[o[0]]!=='0')});
 $('sheet').onclick=e=>{if(e.target.id==='sheet'){$('sheet').hidden=true;return}
  const a=e.target.closest('button[data-a]');if(!a)return;const k=a.dataset.a;
  if(k==='close')$('sheet').hidden=true;else if(k==='on')turnOn();else if(k==='off')turnOff()};
