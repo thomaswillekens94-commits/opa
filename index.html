@@ -43,7 +43,27 @@ body{padding-top:env(safe-area-inset-top)}
 </style>
 </head>
 <body>
-<iframe id="app" title="Bezoek aan opa" src="https://script.google.com/macros/s/AKfycbze2EFw1OYSsjBrGnaTWItGtoUjxXquSmL46p31Rv7FGH0uGOhD9d4n3zfm35pQD7v2/exec" allow="clipboard-write"></iframe>
+<iframe id="app" title="Bezoek aan opa" allow="clipboard-write"></iframe>
+<script>
+/* De app draait in een ingesloten pagina; telefoons wissen daar de opslag.
+   Daarom bewaart de schil (tutorial gezien, parkeerinfo gezien, naam, eigen bezoeken, lettergrootte)
+   en geeft die mee bij het openen. ?go=... uit een pushmelding gaat ook door. */
+(function(){
+ var EXEC='https://script.google.com/macros/s/AKfycbze2EFw1OYSsjBrGnaTWItGtoUjxXquSmL46p31Rv7FGH0uGOhD9d4n3zfm35pQD7v2/exec';
+ var KEY='opa-inner',st={};
+ try{st=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
+ var go=new URLSearchParams(location.search).get('go');
+ var q='?s='+encodeURIComponent(JSON.stringify(st))+(go?'&go='+encodeURIComponent(go):'');
+ document.getElementById('app').src=EXEC+q;
+ window.addEventListener('message',function(e){
+  if(!/\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(e.origin))return;
+  var d=e.data&&e.data.opaStore;if(!d||typeof d!=='object')return;
+  for(var k in d)if(typeof d[k]==='string')st[k]=d[k];
+  try{localStorage.setItem(KEY,JSON.stringify(st))}catch(err){}
+ });
+ if(go&&history.replaceState)history.replaceState(null,'',location.pathname);
+})();
+</script>
 
 <div class="bar" id="installBar" hidden role="dialog" aria-label="App installeren">
  <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></div>
@@ -129,7 +149,7 @@ refresh();
 
 window.OneSignalDeferred=window.OneSignalDeferred||[];
 OneSignalDeferred.push(async function(OneSignal){
- await OneSignal.init({appId:APP_ID,safari_web_id:'web.onesignal.auto.2a0b8f88-f61f-4cbf-954f-aff96911a546',serviceWorkerPath:'opa/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/opa/'},notifyButton:{enable:false}});
+ await OneSignal.init({appId:APP_ID,safari_web_id:'web.onesignal.auto.2a0b8f88-f61f-4cbf-954f-aff96911a546',serviceWorkerPath:'opa/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/opa/'},notifyButton:{enable:false},notificationClickHandlerMatch:'origin',notificationClickHandlerAction:'navigate'});
  OS=OneSignal;
  OneSignal.Notifications.addEventListener('permissionChange',refresh);
  OneSignal.User.PushSubscription.addEventListener('change',refresh);
