@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bezoek opa</title>
+<meta name="theme-color" content="#2e4e78">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Opa">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<style>
+html,body{margin:0;height:100%;background:#2e4e78;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+body{padding-top:env(safe-area-inset-top)}
+#app{display:block;border:0;width:100%;height:calc(100dvh - env(safe-area-inset-top));background:#fff}
+.bar{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5;background:#fff;color:#14263a;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:12px 40px 12px 14px;display:flex;gap:12px;align-items:center;max-width:520px;margin:0 auto}
+.bar[hidden]{display:none}
+.bar .ic{flex:none;width:38px;height:38px;border-radius:10px;background:#2e4e78;color:#fff;display:flex;align-items:center;justify-content:center}
+.bar b{display:block;font-size:15px}.bar span{font-size:13px;color:#5a6b7d}
+.bar button.go{flex:none;border:0;border-radius:10px;background:#2e4e78;color:#fff;font:inherit;font-weight:700;padding:9px 12px;cursor:pointer}
+.bar .x{position:absolute;top:6px;right:6px;border:0;background:none;color:#8a97a6;font-size:20px;line-height:1;padding:6px;cursor:pointer}
+.share{display:inline-block;vertical-align:-3px}
+</style>
+</head>
+<body>
+<iframe id="app" title="Bezoek aan opa" src="https://script.google.com/macros/s/AKfycbze2EFw1OYSsjBrGnaTWItGtoUjxXquSmL46p31Rv7FGH0uGOhD9d4n3zfm35pQD7v2/exec" allow="clipboard-write"></iframe>
+
+<div class="bar" id="installBar" hidden role="dialog" aria-label="App installeren">
+ <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></div>
+ <div id="installText"><b>Zet de app op je beginscherm</b><span>Tik onderaan op <svg class="share" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1f6fd1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Deel"><path d="M12 3v12M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg> Deel en kies <b style="display:inline;font-size:13px">Zet op beginscherm</b>. Open daarna de app via het icoon om meldingen aan te zetten.</span></div>
+ <button type="button" class="go" id="installBtn" hidden>Installeren</button>
+ <button type="button" class="x" id="installX" aria-label="Sluiten">×</button>
+</div>
+
+<div class="bar" id="pushBar" hidden role="dialog" aria-label="Meldingen">
+ <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg></div>
+ <div><b>Meldingen aanzetten?</b><span>Krijg een melding bij nieuws over opa en bij een nieuw bezoek.</span></div>
+ <button type="button" class="go" id="pushBtn">Aanzetten</button>
+ <button type="button" class="x" id="pushX" aria-label="Sluiten">×</button>
+</div>
+
+<script>
+const APP_ID='8767d16d-1d34-466b-9ee8-62a77d0eaaa4';
+const $=id=>document.getElementById(id);
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const later=k=>{const t=+ls.get(k)||0;return Date.now()<t};
+const snooze=(k,days)=>ls.set(k,String(Date.now()+days*864e5));
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const pushOK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+
+$('installX').onclick=()=>{$('installBar').hidden=true;snooze('opa-inst',7)};
+$('pushX').onclick=()=>{$('pushBar').hidden=true;snooze('opa-push',7)};
+
+// iPhone in Safari: eerst op beginscherm zetten, anders werken meldingen niet
+if(isIOS&&!standalone&&!later('opa-inst')){$('installBar').hidden=false}
+
+// Android/Chrome: installatieknop
+let deferred=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(standalone||later('opa-inst'))return;
+ $('installText').innerHTML='<b>Installeer de app</b><span>Zet "Bezoek opa" als app op je toestel, met meldingen.</span>';
+ $('installBtn').hidden=false;$('installBar').hidden=false});
+$('installBtn').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('installBar').hidden=true};
+
+window.OneSignalDeferred=window.OneSignalDeferred||[];
+OneSignalDeferred.push(async function(OneSignal){
+ await OneSignal.init({appId:APP_ID,serviceWorkerPath:'opa/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/opa/'},notifyButton:{enable:false}});
+ const refresh=()=>{const on=OneSignal.Notifications.permission&&OneSignal.User.PushSubscription.optedIn;
+  const canAsk=pushOK&&(!isIOS||standalone)&&Notification.permission!=='denied';
+  $('pushBar').hidden=on||!canAsk||later('opa-push')||!$('installBar').hidden};
+ OneSignal.Notifications.addEventListener('permissionChange',refresh);
+ OneSignal.User.PushSubscription.addEventListener('change',refresh);
+ $('pushBtn').onclick=async()=>{try{await OneSignal.Notifications.requestPermission();if(Notification.permission==='granted')await OneSignal.User.PushSubscription.optIn()}catch(e){}refresh()};
+ refresh();
+});
+</script>
+</body>
+</html>
