@@ -70,6 +70,7 @@ body{padding-top:env(safe-area-inset-top)}
   var d=e.data&&e.data.opaStore;if(!d||typeof d!=='object')return;
   for(var k in d)if(typeof d[k]==='string')st[k]=d[k];
   try{localStorage.setItem(KEY,JSON.stringify(st))}catch(err){}
+  if(window.opaTag)window.opaTag(st);
  });
  if(go&&history.replaceState)history.replaceState(null,'',location.pathname);
 })();
@@ -166,6 +167,12 @@ window.OneSignalDeferred=window.OneSignalDeferred||[];
 OneSignalDeferred.push(async function(OneSignal){
  await OneSignal.init({appId:APP_ID,safari_web_id:'web.onesignal.auto.2a0b8f88-f61f-4cbf-954f-aff96911a546',serviceWorkerPath:'opa/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/opa/'},notifyButton:{enable:false},notificationClickHandlerMatch:'origin',notificationClickHandlerAction:'navigate'});
  OS=OneSignal;
+ /* naam en toestelcode bij dit abonnement bewaren, zodat je in OneSignal ziet wie wie is */
+ let lastTag='';
+ window.opaTag=function(st){try{if(!st)return;let n='';try{n=JSON.parse(st['bezoek-naam']||'""')}catch(e){n=st['bezoek-naam']||''}
+  n=String(n||'').trim().slice(0,60);const d=String(st['opa-dev']||'').slice(0,20);const t={};if(n)t.naam=n;if(d)t.toestel=d;
+  const key=JSON.stringify(t);if(key==='{}'||key===lastTag)return;lastTag=key;OneSignal.User.addTags(t)}catch(e){}};
+ try{window.opaTag(JSON.parse(localStorage.getItem('opa-inner')||'{}'))}catch(e){}
  OneSignal.Notifications.addEventListener('permissionChange',refresh);
  OneSignal.User.PushSubscription.addEventListener('change',refresh);
  refresh();
