@@ -62,8 +62,9 @@ body{padding-top:env(safe-area-inset-top)}
  var EXEC='https://script.google.com/macros/s/AKfycbze2EFw1OYSsjBrGnaTWItGtoUjxXquSmL46p31Rv7FGH0uGOhD9d4n3zfm35pQD7v2/exec';
  var KEY='opa-inner',st={};
  try{st=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
+ var hd=null;
  var go=new URLSearchParams(location.search).get('go');
- var q='?s='+encodeURIComponent(JSON.stringify(st))+(go?'&go='+encodeURIComponent(go):'');
+ var q='?v=b&s='+encodeURIComponent(JSON.stringify(st))+(go?'&go='+encodeURIComponent(go):'');
  document.getElementById('app').src=EXEC+q;
  window.addEventListener('message',function(e){
   if(!/\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(e.origin))return;
@@ -72,7 +73,7 @@ body{padding-top:env(safe-area-inset-top)}
   try{localStorage.setItem(KEY,JSON.stringify(st))}catch(err){}
   if(window.opaTag)window.opaTag(st);
  });
- if(go&&history.replaceState)history.replaceState(null,'',location.pathname);
+ if((go||hd)&&history.replaceState)history.replaceState(null,'',location.pathname);
 })();
 </script>
 
@@ -143,12 +144,22 @@ function sheet(){
  $('sheetBody').innerHTML=h;$('sheet').hidden=false}
 async function turnOn(){if(!OS){$('sheetBody').innerHTML='<h3><i></i>Meldingsdienst niet bereikbaar</h3><p>De dienst voor meldingen kon niet laden op dit toestel. Meestal ligt dat aan een adblocker, een beveiligd (bedrijfs)netwerk of een zwakke verbinding.</p><ol><li>Zet een eventuele adblocker uit voor deze app.</li><li>Wissel van netwerk (wifi ↔ 4G/5G).</li><li>Sluit de app en open ze opnieuw.</li></ol><div class="act"><button type="button" data-a="close">Begrepen</button></div>';$('sheet').hidden=false;return}try{await OS.Notifications.requestPermission();if(Notification.permission==='granted')await OS.User.PushSubscription.optIn()}catch(e){}refresh()}
 async function turnOff(){if(!OS)return;try{await OS.User.PushSubscription.optOut()}catch(e){}refresh()}
+/* de app meldt zich (opaHello) en krijgt antwoord, zodat ze weet dat ze in de schil draait (nodig voor 'Vernieuwen') */
+let innerWin=null;
+const tellInner=()=>{if(innerWin)try{innerWin.postMessage({opaPush:pState()},'*')}catch(e){}};
+window.addEventListener('message',e=>{
+ if(!/\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(e.origin))return;
+ const d=e.data;if(!d||typeof d!=='object')return;
+ if(d.opaHello){innerWin=e.source;refresh()}
+ if(d.opaBell)sheet();
+ if(d.opaReload)location.reload()});
 function refresh(){
  const s=pState(),on=s==='on';
  $('bell').classList.toggle('on',on);
  $('bell').setAttribute('aria-label',on?'Meldingen staan aan':'Meldingen staan uit');
  $('pushBar').hidden=s!=='off'||!OS||later('opa-push')||!$('installBar').hidden;
  $('bell').hidden=!$('pushBar').hidden||!$('installBar').hidden;
+ tellInner();
  if(!$('sheet').hidden)sheet()}
 $('bell').onclick=sheet;
 $('sheetX').onclick=()=>{$('sheet').hidden=true};
