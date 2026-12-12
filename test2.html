@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bezoek opa (test B)</title>
+<meta name="theme-color" content="#2e4e78">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Opa">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<style>
+html,body{margin:0;height:100%;background:#2e4e78;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+body{padding-top:env(safe-area-inset-top)}
+#app{display:block;border:0;width:100%;height:calc(100dvh - env(safe-area-inset-top));background:#fff}
+.bar{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5;background:#fff;color:#14263a;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:12px 40px 12px 14px;display:flex;gap:12px;align-items:center;max-width:520px;margin:0 auto}
+.bar[hidden]{display:none}
+.bar .ic{flex:none;width:38px;height:38px;border-radius:10px;background:#2e4e78;color:#fff;display:flex;align-items:center;justify-content:center}
+.bar b{display:block;font-size:15px}.bar span{font-size:13px;color:#5a6b7d}
+.bar button.go{flex:none;border:0;border-radius:10px;background:#2e4e78;color:#fff;font:inherit;font-weight:700;padding:9px 12px;cursor:pointer}
+.bar .x{position:absolute;top:6px;right:6px;border:0;background:none;color:#8a97a6;font-size:20px;line-height:1;padding:6px;cursor:pointer}
+.share{display:inline-block;vertical-align:-3px}
+#bell{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:4;width:46px;height:46px;border-radius:50%;border:0;background:#2e4e78;color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+#bell[hidden]{display:none}
+#bell i{position:absolute;top:7px;right:8px;width:11px;height:11px;border-radius:50%;border:2px solid #2e4e78;background:#d64545}
+#bell.on i{background:#3fae6a}
+#sheet{position:fixed;inset:0;z-index:6;background:rgba(10,20,35,.45);display:flex;align-items:flex-end;justify-content:center}
+#sheet[hidden]{display:none}
+#sheet .pn{background:#fff;color:#14263a;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;position:relative}
+#sheet h3{margin:0 0 6px;font-size:18px;display:flex;align-items:center;gap:8px}
+#sheet h3 i{width:10px;height:10px;border-radius:50%;background:#d64545;flex:none}
+#sheet h3 i.on{background:#3fae6a}
+#sheet p{margin:0 0 12px;color:#43556a;font-size:15px}
+#sheet ol{margin:0 0 14px;padding-left:22px;color:#14263a;font-size:15px}#sheet li{margin:4px 0}
+#sheet .act{display:flex;gap:10px}
+#sheet .act button{flex:1;border:0;border-radius:12px;font:inherit;font-weight:700;padding:12px;cursor:pointer;background:#2e4e78;color:#fff}
+#sheet .act button.sec{background:#eef2f7;color:#2e4e78}
+#sheet .x{position:absolute;top:8px;right:10px;border:0;background:none;color:#8a97a6;font-size:24px;padding:6px;cursor:pointer}
+#sheet .opts{margin:4px 0 14px;border:1px solid #e3e9f0;border-radius:12px;overflow:hidden}
+#sheet .opt{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer}
+#sheet .opt+.opt{border-top:1px solid #e3e9f0}
+#sheet .opt div{flex:1}#sheet .opt b{display:block;font-size:15px}#sheet .opt span{font-size:13px;color:#5a6b7d}
+#sheet .opt input{position:absolute;opacity:0;pointer-events:none}
+#sheet .sw{flex:none;width:44px;height:26px;border-radius:13px;background:#cdd6e0;position:relative;transition:background .15s}
+#sheet .sw:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+#sheet .opt input:checked+.sw{background:#3fae6a}#sheet .opt input:checked+.sw:after{left:21px}
+#sheet .opt input:focus-visible+.sw{outline:2px solid #1f6fd1;outline-offset:2px}
+#sheet .warn{font-size:13px;color:#a05a00;margin:-6px 0 12px}
+</style>
+</head>
+<body>
+<iframe id="app" title="Bezoek aan opa" allow="clipboard-write"></iframe>
+<script>
+/* De app draait in een ingesloten pagina; telefoons wissen daar de opslag.
+   Daarom bewaart de schil (tutorial gezien, parkeerinfo gezien, naam, eigen bezoeken, lettergrootte)
+   en geeft die mee bij het openen. ?go=... uit een pushmelding gaat ook door. */
+(function(){
+ var EXEC='https://script.google.com/macros/s/AKfycbxk1yPexOlFvWNPgyn8QMIjRCcY_-2NCLb9kNENkU8faQveQmaJ_VioZTbXWWVa8cfQ/exec';
+ var KEY='opa-inner',st={};
+ try{st=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
+ /* alleen op deze testpagina: toestelcode meegeven via #dev=..., om het beheer te kunnen uitproberen */
+ var hd=(location.hash||'').match(/dev=(T-[A-Z0-9]{6})\b/);if(hd){st['opa-dev']=hd[1];try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+ var go=new URLSearchParams(location.search).get('go');
+ var q='?v=b&s='+encodeURIComponent(JSON.stringify(st))+(go?'&go='+encodeURIComponent(go):'');
+ document.getElementById('app').src=EXEC+q;
+ window.addEventListener('message',function(e){
+  if(!/\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(e.origin))return;
+  var d=e.data&&e.data.opaStore;if(!d||typeof d!=='object')return;
+  for(var k in d)if(typeof d[k]==='string')st[k]=d[k];
+  try{localStorage.setItem(KEY,JSON.stringify(st))}catch(err){}
+  if(window.opaTag)window.opaTag(st);
+ });
+ if((go||hd)&&history.replaceState)history.replaceState(null,'',location.pathname);
+})();
+</script>
+
+<div class="bar" id="installBar" hidden role="dialog" aria-label="App installeren">
+ <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></div>
+ <div id="installText"><b>Zet de app op je beginscherm</b><span>Tik onderaan op <svg class="share" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1f6fd1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Deel"><path d="M12 3v12M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg> Deel en kies <b style="display:inline;font-size:13px">Zet op beginscherm</b>. Open daarna de app via het icoon om meldingen aan te zetten.</span></div>
+ <button type="button" class="go" id="installBtn" hidden>Installeren</button>
+ <button type="button" class="x" id="installX" aria-label="Sluiten">×</button>
+</div>
+
+<div class="bar" id="pushBar" hidden role="dialog" aria-label="Meldingen">
+ <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg></div>
+ <div><b>Meldingen aanzetten?</b><span>Krijg een melding bij nieuws over opa en bij een nieuw bezoek.</span></div>
+ <button type="button" class="go" id="pushBtn">Aanzetten</button>
+ <button type="button" class="x" id="pushX" aria-label="Sluiten">×</button>
+</div>
+
+<button type="button" id="bell" aria-label="Meldingen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg><i></i></button>
+
+<div id="sheet" hidden role="dialog" aria-modal="true" aria-label="Meldingen">
+ <div class="pn"><button type="button" class="x" id="sheetX" aria-label="Sluiten">×</button><div id="sheetBody"></div></div>
+</div>
+
+<script>
+const APP_ID='8767d16d-1d34-466b-9ee8-62a77d0eaaa4';
+const $=id=>document.getElementById(id);
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const later=k=>{const t=+ls.get(k)||0;return Date.now()<t};
+const snooze=(k,days)=>ls.set(k,String(Date.now()+days*864e5));
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const pushOK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+
+$('installX').onclick=()=>{$('installBar').hidden=true;snooze('opa-inst',7)};
+$('pushX').onclick=()=>{$('pushBar').hidden=true;snooze('opa-push',7)};
+
+// iPhone in Safari: eerst op beginscherm zetten, anders werken meldingen niet
+if(isIOS&&!standalone&&!later('opa-inst')){$('installBar').hidden=false}
+
+// Android/Chrome: installatieknop
+let deferred=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(standalone||later('opa-inst'))return;
+ $('installText').innerHTML='<b>Installeer de app</b><span>Zet "Bezoek opa" als app op je toestel, met meldingen.</span>';
+ $('installBtn').hidden=false;$('installBar').hidden=false;if(typeof refresh==='function')refresh()});
+$('installBtn').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('installBar').hidden=true;refresh()};
+
+// ---- Meldingen: vaste belknop + uitlegpaneel ----
+let OS=null;
+const isOn=()=>!!(OS&&OS.Notifications.permission&&OS.User.PushSubscription.optedIn);
+const pState=()=>{
+ if(isIOS&&!standalone)return 'ios-install';
+ if(!pushOK)return 'unsupported';
+ if(Notification.permission==='denied')return 'denied';
+ return isOn()?'on':'off'};
+const shareIc='<svg class="share" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1f6fd1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Deel"><path d="M12 3v12M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+const OPTS=[['n_live','Nu op bezoek','Wanneer iemand bij opa aankomt'],['n_plan','Nieuwe bezoeken','Wanneer iemand een bezoek inplant'],['n_news','Nieuws','Wanneer iemand nieuws over opa deelt']];
+let tagCache={};
+const tagsNow=()=>{try{if(OS&&OS.User.getTags)tagCache=Object.assign({},tagCache,OS.User.getTags()||{})}catch(e){}return tagCache};
+function sheet(){
+ const s=pState();let h='';
+ if(s==='on'){const t=tagsNow();h='<h3><i class="on"></i>Meldingen staan aan</h3><p>Kies waarvoor je op dit toestel een melding wil krijgen:</p><div class="opts">'+OPTS.map(o=>'<label class="opt"><div><b>'+o[1]+'</b><span>'+o[2]+'</span></div><input type="checkbox" data-t="'+o[0]+'"'+(t[o[0]]!=='0'?' checked':'')+'><i class="sw"></i></label>').join('')+'</div><p class="warn" id="allOff"'+(OPTS.some(o=>t[o[0]]!=='0')?' hidden':'')+'>Alles staat uit: je krijgt geen meldingen meer.</p><div class="act"><button type="button" class="sec" data-a="off">Alles uitzetten</button><button type="button" data-a="close">Klaar</button></div>'}
+ else if(s==='off')h='<h3><i></i>Meldingen staan uit</h3><p>Zet ze aan om een melding te krijgen bij nieuws over opa, bij een nieuw bezoek en wanneer iemand bij opa op bezoek is.</p><div class="act"><button type="button" data-a="on">Meldingen aanzetten</button></div>';
+ else if(s==='ios-install')h='<h3><i></i>Eerst op je beginscherm zetten</h3><p>Op een iPhone werken meldingen alleen als de app op je beginscherm staat.</p><ol><li>Open deze pagina in <b>Safari</b>.</li><li>Tik onderaan op '+shareIc+' <b>Deel</b>.</li><li>Kies <b>Zet op beginscherm</b>.</li><li>Open de app via het nieuwe icoon en tik op de bel.</li></ol><div class="act"><button type="button" data-a="close">Begrepen</button></div>';
+ else if(s==='denied')h='<h3><i></i>Meldingen zijn geblokkeerd</h3><p>Je hebt eerder op "Niet toestaan" getikt. Dat kan je zelf terugzetten:</p>'+(isIOS
+  ?'<ol><li>Open <b>Instellingen</b> op je iPhone.</li><li>Tik op <b>Meldingen</b> en kies <b>Opa</b>.</li><li>Zet <b>Sta meldingen toe</b> aan.</li><li>Open de app opnieuw.</li></ol>'
+  :'<ol><li>Houd het <b>Opa</b>-icoon op je beginscherm ingedrukt.</li><li>Tik op <b>App-info</b> (ⓘ).</li><li>Kies <b>Meldingen</b> en zet ze aan.</li><li>Open de app opnieuw.</li></ol><p>Gebruik je de app in Chrome zonder icoon? Tik op het slotje naast het adres → <b>Machtigingen</b> → <b>Meldingen</b> → <b>Toestaan</b>.</p>')+'<div class="act"><button type="button" data-a="close">Begrepen</button></div>';
+ else h='<h3><i></i>Meldingen niet mogelijk in deze browser</h3><p>'+(isIOS?'Je iPhone heeft minstens iOS 16.4 nodig. Werk je iPhone bij via Instellingen → Algemeen → Software-update.':'Open de link in <b>Google Chrome</b> en installeer de app van daaruit. De browser van WhatsApp of Facebook ondersteunt geen meldingen.')+'</p><div class="act"><button type="button" data-a="close">Begrepen</button></div>';
+ $('sheetBody').innerHTML=h;$('sheet').hidden=false}
+async function turnOn(){if(!OS){$('sheetBody').innerHTML='<h3><i></i>Meldingsdienst niet bereikbaar</h3><p>De dienst voor meldingen kon niet laden op dit toestel. Meestal ligt dat aan een adblocker, een beveiligd (bedrijfs)netwerk of een zwakke verbinding.</p><ol><li>Zet een eventuele adblocker uit voor deze app.</li><li>Wissel van netwerk (wifi ↔ 4G/5G).</li><li>Sluit de app en open ze opnieuw.</li></ol><div class="act"><button type="button" data-a="close">Begrepen</button></div>';$('sheet').hidden=false;return}try{await OS.Notifications.requestPermission();if(Notification.permission==='granted')await OS.User.PushSubscription.optIn()}catch(e){}refresh()}
+async function turnOff(){if(!OS)return;try{await OS.User.PushSubscription.optOut()}catch(e){}refresh()}
+/* de app toont zelf een belknop in de kop: ze meldt zich (opaHello) en krijgt de stand terug */
+let innerWin=null;
+const tellInner=()=>{if(innerWin)try{innerWin.postMessage({opaPush:pState()},'*')}catch(e){}};
+window.addEventListener('message',e=>{
+ if(!/\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(e.origin))return;
+ const d=e.data;if(!d||typeof d!=='object')return;
+ if(d.opaHello){innerWin=e.source;refresh()}
+ if(d.opaBell)sheet();
+ if(d.opaReload)location.reload()});
+function refresh(){
+ const s=pState(),on=s==='on';
+ $('bell').classList.toggle('on',on);
+ $('bell').setAttribute('aria-label',on?'Meldingen staan aan':'Meldingen staan uit');
+ $('pushBar').hidden=s!=='off'||!OS||later('opa-push')||!$('installBar').hidden;
+ $('bell').hidden=!!innerWin||!$('pushBar').hidden||!$('installBar').hidden;
+ tellInner();
+ if(!$('sheet').hidden)sheet()}
+$('bell').onclick=sheet;
+$('sheetX').onclick=()=>{$('sheet').hidden=true};
+$('sheet').addEventListener('change',e=>{const c=e.target.closest('input[data-t]');if(!c||!OS)return;const k=c.dataset.t,v=c.checked?'1':'0';tagCache[k]=v;try{OS.User.addTag(k,v)}catch(err){}
+ const w=$('allOff');if(w)w.hidden=OPTS.some(o=>tagCache[o[0]]!=='0')});
+$('sheet').onclick=e=>{if(e.target.id==='sheet'){$('sheet').hidden=true;return}
+ const a=e.target.closest('button[data-a]');if(!a)return;const k=a.dataset.a;
+ if(k==='close')$('sheet').hidden=true;else if(k==='on')turnOn();else if(k==='off')turnOff()};
+$('installX').addEventListener('click',refresh);
+$('pushX').addEventListener('click',refresh);
+$('pushBtn').onclick=turnOn;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+refresh();
+
+window.OneSignalDeferred=window.OneSignalDeferred||[];
+OneSignalDeferred.push(async function(OneSignal){
+ await OneSignal.init({appId:APP_ID,safari_web_id:'web.onesignal.auto.2a0b8f88-f61f-4cbf-954f-aff96911a546',serviceWorkerPath:'opa/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/opa/'},notifyButton:{enable:false},notificationClickHandlerMatch:'origin',notificationClickHandlerAction:'navigate'});
+ OS=OneSignal;
+ /* naam en toestelcode bij dit abonnement bewaren, zodat je in OneSignal ziet wie wie is */
+ let lastTag='';
+ window.opaTag=function(st){try{if(!st)return;let n='';try{n=JSON.parse(st['bezoek-naam']||'""')}catch(e){n=st['bezoek-naam']||''}
+  n=String(n||'').trim().slice(0,60);const d=String(st['opa-dev']||'').slice(0,20);const t={};if(n)t.naam=n;if(d)t.toestel=d;
+  const key=JSON.stringify(t);if(key==='{}'||key===lastTag)return;lastTag=key;OneSignal.User.addTags(t)}catch(e){}};
+ try{window.opaTag(JSON.parse(localStorage.getItem('opa-inner')||'{}'))}catch(e){}
+ OneSignal.Notifications.addEventListener('permissionChange',refresh);
+ OneSignal.User.PushSubscription.addEventListener('change',refresh);
+ refresh();
+});
+</script>
+</body>
+</html>
